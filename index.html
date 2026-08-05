@@ -406,7 +406,12 @@ async function paintCovers(tracks, onTick) {
 /* ───────── engine: Spotify (PKCE) ───────── */
 const SP = {
   key: "spotify_auth",
-  redirect: () => location.origin + location.pathname,
+  redirect: () => {
+    // /kor/index.html and /kor/ must produce the exact same string
+    let path = location.pathname.replace(/index\.html?$/i, "");
+    if (!path.endsWith("/")) path += "/";
+    return location.origin + path;
+  },
   async pkce() {
     const rnd = crypto.getRandomValues(new Uint8Array(48));
     const verifier = btoa(String.fromCharCode.apply(null, rnd)).replace(/[^a-zA-Z0-9]/g, "").slice(0, 96);
@@ -660,7 +665,7 @@ const S = {
   src: null, tracks: [], slots: [], idx: 0,
   rounds: [[]], current: [], pair: 0, winners: [],
   prog: { done: 0, total: 0, stage: "" }, err: "", result: null, prev: null,
-  history: [], showBracket: false, spOn: false, clientId: "", diag: [], diagBusy: false,
+  history: [], showBracket: false, spOn: false, clientId: "", authErr: "", diag: [], diagBusy: false,
   consolation: false,
   gChamp: null, gQueue: [], gIdx: 0, gWins: {}, gOut: [],
   runId: 0
@@ -1015,7 +1020,11 @@ function vSettings() {
   } else if (location.protocol === "file:") {
     h += '<div class="note">Spotify girişi <code>file://</code> üzerinden çalışmaz. Sayfayı bir sunucudan açman gerekiyor — en kolayı dosyanın olduğu klasörde <code>python -m http.server 8080</code> çalıştırıp <code>http://127.0.0.1:8080</code> adresine gitmek. Katalog ve elle liste modları burada da sorunsuz çalışır.</div>';
   } else {
-    h += '<div class="note" style="margin-bottom:10px">Kendi Spotify uygulamanı oluştur (developer.spotify.com &rarr; Create app), Redirect URI olarak tam olarak şunu gir:<br><code>' + esc(SP.redirect()) + '</code><br>Sonra Client ID\'yi buraya yapıştır.</div>' +
+    if (S.authErr) h += '<div class="note" style="margin-bottom:10px;color:var(--acc)">' + esc(S.authErr) + "</div>";
+    h += '<div class="note" style="margin-bottom:8px">1 — developer.spotify.com/dashboard &rarr; Create app.<br>2 — Redirect URI kutusuna <b>tam olarak</b> şunu yapıştır:</div>' +
+      '<div class="inp" id="ruri" style="user-select:all;-webkit-user-select:all;font-family:var(--mono);font-size:12px;word-break:break-all;min-height:0;padding:12px 14px">' + esc(SP.redirect()) + "</div>" +
+      '<button class="ghost" style="margin-top:8px" data-act="copyUri">Adresi kopyala</button>' +
+      '<div class="note" style="margin:12px 0 8px">3 — Web API\'yi işaretle, kaydet, Client ID\'yi buraya yapıştır:</div>' +
       '<input class="inp" id="cid" type="text" autocomplete="off" spellcheck="false" placeholder="Client ID" style="margin-bottom:8px">' +
       '<button class="go" data-act="spIn">Spotify\'a bağlan</button>';
   }
@@ -1254,7 +1263,7 @@ async function runDiag() {
 
   add(location.protocol !== "file:", "Sayfa kaynağı",
     "Protokol: " + location.protocol + "\nAdres: " + location.href +
-    (location.protocol === "file:" ? "\n\nfile:// üzerinden Spotify girişi yapılamaz. Katalog ve elle liste çalışır." : "\nRedirect URI: " + SP.redirect()));
+    (location.protocol === "file:" ? "\n\nfile:// üzerinden Spotify girişi yapılamaz. Katalog ve elle liste çalışır." : "\n\nSpotify'a kaydetmen gereken Redirect URI:\n" + SP.redirect()));
 
   // can a text field actually take focus here?
   const probe = document.createElement("input");
@@ -1333,6 +1342,12 @@ app.addEventListener("click", async (e) => {
     case "consol": startConsolation(); break;
     case "reloadLists": loadLists(); break;
     case "loadAlbums": loadAlbums(); break;
+    case "copyUri": {
+      const uri = SP.redirect();
+      try { await navigator.clipboard.writeText(uri); alert("Kopyalandı:\n" + uri); }
+      catch (err) { alert("Kopyalanamadı, elle seç:\n" + uri); }
+      break;
+    }
     case "clearHist": S.history = []; await store.set("history", []); render(); break;
     case "runDiag": runDiag(); break;
     case "spOut": await store.set(SP.key, null); S.spOn = false; render(); break;
@@ -1373,8 +1388,15 @@ app.addEventListener("input", (e) => {
   S.clientId = (await store.get("client_id")) || "";
 
   const q = new URLSearchParams(location.search);
+  if (q.get("error")) {
+    S.authErr = "Spotify reddetti: " + q.get("error") +
+      (q.get("error") === "invalid_client" ? " — Redirect URI birebir aynı değil." : "");
+    S.screen = "settings";
+    history.replaceState({}, "", location.pathname);
+  }
   if (q.get("code")) {
-    try { await SP.exchange(q.get("code")); } catch (e) { S.err = "Spotify girişi tamamlanamadı: " + e.message; }
+    try { await SP.exchange(q.get("code")); }
+    catch (e) { S.authErr = "Giriş tamamlanamadı: " + e.message; S.screen = "settings"; }
     history.replaceState({}, "", location.pathname);
   }
   try { S.spOn = !!(await SP.token()); } catch (e) { S.spOn = false; }
