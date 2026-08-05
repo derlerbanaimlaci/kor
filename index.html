@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14100E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Kör Sıralama</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  --ink:#14100E; --ink2:#1D1815; --ink3:#292120; --line:#3A302D;
+  --paper:#E8E2D6; --muted:#968A7E;
+  --acc:#E63E24; --accInk:#FFF1EC;
+  --display:'Anton','Arial Narrow',sans-serif;
+  --body:'Inter',-apple-system,system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  min-height:100vh;background:var(--ink);color:var(--paper);
+  font-family:var(--body);overflow-x:hidden;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+body[data-theme="light"]{
+  --ink:#E8E2D6; --ink2:#DED7C8; --ink3:#D2CABA; --line:#BDB3A1;
+  --paper:#171210; --muted:#6E6355;
+}
+#grain{position:fixed;inset:0;pointer-events:none!important;touch-action:none;z-index:80;opacity:.07;mix-blend-mode:screen;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#grain[hidden]{display:none}
+body[data-theme="light"] #grain{mix-blend-mode:multiply;opacity:.09}
+#app{max-width:520px;margin:0 auto;padding:0 18px 46px;position:relative;z-index:1}
+
+.eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--mono)}
+
+.top{display:flex;align-items:center;gap:12px;padding:20px 0 18px}
+.back{background:none;border:1px solid var(--line);color:var(--paper);border-radius:999px;
+  width:36px;height:36px;font-size:17px;cursor:pointer;flex:none;line-height:1}
+.back:active{background:var(--ink3)}
+.ttl{font-family:var(--display);font-size:22px;text-transform:uppercase;letter-spacing:.02em}
+
+.hero{padding:50px 0 28px}
+.hero h1{font-family:var(--display);font-size:clamp(52px,17vw,80px);margin:0;line-height:.86;text-transform:uppercase}
+.hero h1 span{display:block;color:var(--acc)}
+.hero p{color:var(--muted);font-size:14px;line-height:1.55;margin:16px 0 0;max-width:32ch}
+
+.mode{width:100%;text-align:left;display:block;background:var(--ink2);border:1px solid var(--line);
+  border-radius:3px;padding:20px;margin-bottom:12px;cursor:pointer;color:var(--paper);
+  position:relative;overflow:hidden;transition:transform .12s ease,border-color .12s ease}
+.mode:active{transform:scale(.985);border-color:var(--acc)}
+.mode h2{font-family:var(--display);font-size:27px;margin:6px 0;text-transform:uppercase}
+.mode p{margin:0;font-size:13px;color:var(--muted);line-height:1.5;max-width:30ch}
+.mode .num{position:absolute;right:-6px;top:-16px;font-family:var(--display);font-size:96px;
+  color:var(--acc);opacity:.13;line-height:1;pointer-events:none}
+.foot{display:flex;gap:10px;margin-top:22px}
+.foot button{flex:1;background:none;border:1px solid var(--line);color:var(--muted);border-radius:3px;
+  padding:13px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.foot button:active{color:var(--paper);border-color:var(--paper)}
+
+.sec{margin-bottom:26px}
+.sec>.eyebrow{display:block;margin-bottom:10px}
+.opt{width:100%;text-align:left;background:var(--ink2);border:1px solid var(--line);color:var(--paper);
+  border-radius:3px;padding:14px 15px;margin-bottom:8px;cursor:pointer;font-size:14px;
+  display:flex;align-items:center;gap:12px;font-family:var(--body)}
+.opt[data-on="1"]{border-color:var(--acc);background:var(--ink3)}
+.dot{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);flex:none;position:relative}
+.opt[data-on="1"] .dot{border-color:var(--acc)}
+.opt[data-on="1"] .dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--acc)}
+.sq{border-radius:3px}
+.sub{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
+.tag{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  border:1px solid var(--line);border-radius:2px;padding:2px 5px;color:var(--muted);margin-left:auto;flex:none}
+.tag[data-live="1"]{border-color:var(--acc);color:var(--acc)}
+
+.chips{display:flex;gap:8px}
+.chip{flex:1;background:var(--ink2);border:1px solid var(--line);color:var(--paper);border-radius:3px;
+  padding:15px 4px;cursor:pointer;font-family:var(--display);font-size:26px;line-height:1}
+.chip[data-on="1"]{border-color:var(--acc);color:var(--acc);background:var(--ink3)}
+.chip small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--muted);margin-top:5px}
+
+.inp{width:100%;background:var(--ink2);border:1px solid var(--line);color:var(--paper);
+  border-radius:3px;padding:14px 15px;font-size:16px;font-family:var(--body);outline:none;
+  position:relative;z-index:2;pointer-events:auto!important;touch-action:manipulation;
+  -webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none;
+  cursor:text;display:block;min-height:50px}
+.inp:focus{outline:2px solid var(--acc);outline-offset:-2px}
+.inp:focus{border-color:var(--acc)}
+.inp::placeholder{color:var(--muted)}
+textarea.inp{min-height:150px;resize:vertical;line-height:1.6;font-size:14px}
+
+.go{width:100%;background:var(--acc);color:var(--accInk);border:none;border-radius:3px;
+  padding:17px;font-family:var(--display);font-size:20px;letter-spacing:.04em;text-transform:uppercase;
+  cursor:pointer;margin-top:6px}
+.go[disabled]{opacity:.32;cursor:not-allowed}
+.ghost{width:100%;background:none;color:var(--muted);border:1px solid var(--line);border-radius:3px;
+  padding:14px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  cursor:pointer;margin-top:10px}
+
+.center{min-height:76vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.bars{display:flex;gap:5px;align-items:flex-end;height:44px}
+.bars i{width:6px;background:var(--acc);display:block;animation:b 1s ease-in-out infinite}
+.bars i:nth-child(2){animation-delay:.12s}.bars i:nth-child(3){animation-delay:.24s}
+.bars i:nth-child(4){animation-delay:.36s}.bars i:nth-child(5){animation-delay:.48s}
+@keyframes b{0%,100%{height:10px}50%{height:44px}}
+
+.now{position:sticky;top:0;z-index:20;background:var(--ink);padding:12px 0 14px;border-bottom:1px solid var(--line)}
+.nowcard{display:flex;gap:14px;align-items:center}
+.nowart{width:82px;height:82px;flex:none;border-radius:2px;background:var(--ink3);object-fit:cover;display:block}
+.nowmeta{min-width:0;flex:1}
+.nowmeta h3{margin:0 0 4px;font-size:17px;font-weight:600;line-height:1.25}
+.nowmeta p{margin:0;font-size:13px;color:var(--muted)}
+.prog{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.prog>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbar{height:2px;background:var(--line);margin-top:10px;position:relative}
+.pbar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);transition:width .3s ease}
+
+.slots{padding-top:14px}
+.slot{width:100%;display:flex;align-items:center;gap:12px;background:none;border:none;
+  border-bottom:1px solid var(--line);padding:9px 4px;cursor:pointer;color:var(--paper);
+  text-align:left;font-family:var(--body);min-height:56px}
+.slot[disabled]{cursor:default}
+.slotn{font-family:var(--display);font-size:30px;line-height:1;width:46px;flex:none;text-align:right;
+  color:var(--line);transition:color .15s ease}
+.slot[data-empty="1"]:active .slotn{color:var(--acc)}
+.slot[data-filled="1"] .slotn{color:var(--acc)}
+.slothint{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--line);text-transform:uppercase}
+.slotart{width:38px;height:38px;border-radius:2px;object-fit:cover;flex:none;background:var(--ink3)}
+.txt{min-width:0;flex:1}
+.txt b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txt i{display:block;font-size:11.5px;color:var(--muted);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fresh{animation:in .34s ease}
+@keyframes in{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+
+.duel{display:flex;flex-direction:column;gap:10px;padding-top:6px}
+.dcard{border:1px solid var(--line);background:var(--ink2);border-radius:3px;padding:14px;
+  display:flex;gap:13px;align-items:center;cursor:pointer;color:var(--paper);text-align:left;
+  font-family:var(--body);transition:transform .12s ease,border-color .12s ease;width:100%}
+.dcard:active{transform:scale(.98);border-color:var(--acc)}
+.dcard img{width:88px;height:88px;border-radius:2px;object-fit:cover;flex:none;background:var(--ink3)}
+.dcard b{display:block;font-size:16px;font-weight:600;line-height:1.3;margin-bottom:5px}
+.dcard i{font-size:12.5px;color:var(--muted);font-style:normal}
+.vs{text-align:center;font-family:var(--display);font-size:15px;color:var(--muted);letter-spacing:.3em;padding:2px 0}
+
+.shot{background:var(--ink2);border:1px solid var(--line);border-radius:3px;padding:18px 16px}
+.shead{border-bottom:1px solid var(--line);padding-bottom:13px;margin-bottom:14px}
+.shead h2{font-family:var(--display);font-size:31px;margin:5px 0 7px;text-transform:uppercase;line-height:.95}
+.shead p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
+.row{display:flex;align-items:center;gap:11px;padding:7px 0;border-bottom:1px solid var(--ink3)}
+.row:last-child{border-bottom:none}
+.rown{font-family:var(--display);font-size:22px;width:32px;text-align:right;flex:none;color:var(--acc)}
+.row img{width:34px;height:34px;border-radius:2px;object-fit:cover;flex:none;background:var(--ink3)}
+.delta{font-family:var(--mono);font-size:10.5px;flex:none}
+
+.podium{text-align:center;padding:4px 0 16px}
+.podium img{width:170px;height:170px;border-radius:3px;object-fit:cover;background:var(--ink3)}
+.podium h3{font-family:var(--display);font-size:27px;margin:13px 0 3px;text-transform:uppercase;line-height:1}
+.podium p{margin:0;font-size:13px;color:var(--muted)}
+.runners{display:flex;gap:9px;margin-top:16px}
+.runner{flex:1;text-align:center;min-width:0}
+.runner img{width:100%;aspect-ratio:1;border-radius:2px;object-fit:cover;opacity:.72;background:var(--ink3)}
+.runner b{display:block;font-size:11px;margin-top:6px;font-weight:600;line-height:1.3;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.runner i{font-family:var(--mono);font-size:9px;letter-spacing:.13em;color:var(--muted);font-style:normal;text-transform:uppercase}
+
+.prow{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--ink3)}
+.ptag{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--muted);width:62px;flex:none;text-transform:uppercase}
+.prow img{width:32px;height:32px;border-radius:2px;object-fit:cover;flex:none;background:var(--ink3)}
+
+.bracket{overflow-x:auto;display:flex;gap:16px;padding:6px 2px 12px}
+.bcol{display:flex;flex-direction:column;justify-content:space-around;gap:7px;min-width:132px}
+.bmatch{border-left:2px solid var(--line);padding-left:8px}
+.bteam{font-size:10.5px;line-height:1.45;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bteam[data-w="1"]{color:var(--paper);font-weight:600}
+
+.hcard{width:100%;text-align:left;background:var(--ink2);border:1px solid var(--line);border-radius:3px;
+  padding:14px;margin-bottom:9px;color:var(--paper);font-family:var(--body);cursor:pointer}
+.hcard b{display:block;font-size:14.5px;font-weight:600;margin-bottom:4px}
+.hcard span{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.sws{display:flex;gap:9px}
+.sw{flex:1;height:52px;border-radius:3px;border:1px solid var(--line);cursor:pointer}
+.sw[data-on="1"]{border-color:var(--paper);border-width:2px}
+.empty{text-align:center;color:var(--muted);font-size:13.5px;line-height:1.6;padding:36px 20px}
+.note{color:var(--muted);font-size:13px;line-height:1.6}
+.note code{font-family:var(--mono);font-size:11.5px;color:var(--paper);background:var(--ink3);padding:2px 5px;border-radius:2px;word-break:break-all}
+.diag{border:1px solid var(--line);border-radius:3px;padding:13px;margin-bottom:9px;background:var(--ink2)}
+.diag[data-ok="1"]{border-color:var(--acc)}
+.diag b{display:block;font-size:13px;margin-bottom:5px}
+.diag pre{font-family:var(--mono);font-size:10.5px;line-height:1.5;color:var(--muted);
+  white-space:pre-wrap;word-break:break-word;margin:0;max-height:200px;overflow:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body class="ks" data-theme="dark">
+<div id="grain"></div>
+<div id="app"></div>
+<script>
+"use strict";
+
+/* ───────── storage (artifact API → localStorage → memory) ───────── */
+const mem = {};
+const store = {
+  async get(k) {
+    try { if (window.storage) { const r = await window.storage.get(k); return r && r.value ? JSON.parse(r.value) : null; } } catch (e) {}
+    try { const v = localStorage.getItem("ks_" + k); return v ? JSON.parse(v) : null; } catch (e) {}
+    return mem[k] !== undefined ? mem[k] : null;
+  },
+  async set(k, v) {
+    mem[k] = v;
+    try { if (window.storage) { await window.storage.set(k, JSON.stringify(v)); return; } } catch (e) {}
+    try { localStorage.setItem("ks_" + k, JSON.stringify(v)); } catch (e) {}
+  }
+};
+
+/* ───────── helpers ───────── */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = (a) => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = r[i]; r[i] = r[j]; r[j] = t; } return r; };
+const norm = (s) => String(s || "").toLowerCase()
+  .replace(/\(.*?\)|\[.*?\]/g, "").replace(/\s[-–—]\s.*$/, "").replace(/feat\.?.*$/, "")
+  .replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
+const dedupe = (ts) => { const seen = new Set(), out = []; for (const t of ts) { if (!t || !t.name) continue; const k = norm(t.name) + "|" + norm(t.artist); if (!k || seen.has(k)) continue; seen.add(k); out.push(t); } return out; };
+const fmtDate = (ts) => new Date(ts).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+const ROUND_NAME = (n) => n === 2 ? "Final" : n === 4 ? "Yarı final" : n === 8 ? "Çeyrek final" : "Son " + n;
+
+/* ───────── JSONP — bypasses CORS entirely ───────── */
+let jseq = 0;
+function jsonp(base, params, timeout) {
+  return new Promise((resolve, reject) => {
+    const cb = "kscb" + (++jseq) + "_" + Date.now();
+    const s = document.createElement("script");
+    const q = Object.keys(params).map((k) => k + "=" + encodeURIComponent(params[k])).join("&");
+    let done = false;
+    const clean = () => { try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); };
+    const timer = setTimeout(() => { if (done) return; done = true; clean(); reject(new Error("Zaman aşımı (" + Math.round((timeout || 15000) / 1000) + " sn)")); }, timeout || 15000);
+    window[cb] = (data) => { if (done) return; done = true; clearTimeout(timer); clean(); resolve(data); };
+    s.onerror = () => { if (done) return; done = true; clearTimeout(timer); clean(); reject(new Error("İstek engellendi ya da ağ yok")); };
+    s.src = base + "?" + q + "&callback=" + cb;
+    document.head.appendChild(s);
+  });
+}
+
+/* ───────── engine: Apple katalog ───────── */
+async function appleSearch(term, limit) {
+  const d = await jsonp("https://itunes.apple.com/search", { media: "music", entity: "song", country: "TR", limit: limit || 60, term: term }, 15000);
+  return (d.results || []).map((r) => ({
+    id: "a" + r.trackId, name: r.trackName, artist: r.artistName, album: r.collectionName,
+    cover: String(r.artworkUrl100 || "").replace("100x100bb", "400x400bb")
+  })).filter((t) => t.name);
+}
+
+/* ───────── engine: Deezer (yedek) ───────── */
+async function deezerSearch(term, limit) {
+  const d = await jsonp("https://api.deezer.com/search", { q: term, limit: limit || 60, output: "jsonp" }, 15000);
+  return (d.data || []).map((r) => ({
+    id: "d" + r.id, name: r.title, artist: r.artist ? r.artist.name : "", album: r.album ? r.album.title : "",
+    cover: r.album ? (r.album.cover_big || r.album.cover_medium || "") : ""
+  })).filter((t) => t.name);
+}
+
+// "Model" must not match "ROLE MODEL" — compare whole names, not substrings
+function artistMatches(field, want) {
+  const whole = norm(field);
+  if (whole === want) return true;
+  return String(field || "")
+    .split(/,|&|\bfeat\.?|\bft\.?|\bwith\b|\bx\b/i)
+    .map(norm).filter(Boolean)
+    .some((part) => part === want);
+}
+
+// Singles out, EPs in. Neither service labels EPs reliably, so name + track count together.
+function isAlbumLike(name, trackCount, type) {
+  const n = String(name || "");
+  if (/[-–—(\[]\s*single\s*[)\]]?\s*$/i.test(n)) return false;
+  if (/\bep\b/i.test(n)) return true;
+  const c = Number(trackCount) || 0;
+  if (c && c <= 3) return false;
+  if (!c && type === "single") return false;
+  return true;
+}
+
+async function appleArtist(name) {
+  const d = await jsonp("https://itunes.apple.com/search", { media: "music", entity: "musicArtist", country: "TR", limit: 12, term: name }, 15000);
+  const list = (d.results || []).filter((a) => a.artistId);
+  if (!list.length) return null;
+  const want = norm(name);
+  return list.find((a) => norm(a.artistName) === want) ||
+         list.find((a) => artistMatches(a.artistName, want)) || list[0];
+}
+
+async function appleLookup(artistId, entity) {
+  const d = await jsonp("https://itunes.apple.com/lookup", { id: artistId, entity: entity, limit: 200, country: "TR" }, 15000);
+  return d.results || [];
+}
+
+async function appleAlbums(artistName) {
+  const toAlbum = (r) => ({
+    id: "al" + r.collectionId, cid: r.collectionId,
+    name: String(r.collectionName).replace(/\s*[-–—]\s*EP\s*$/i, " (EP)"),
+    artist: r.artistName, count: Number(r.trackCount) || 0,
+    cover: String(r.artworkUrl100 || "").replace("100x100bb", "400x400bb")
+  });
+  const keep = (r) => isAlbumLike(r.collectionName, r.trackCount, "");
+  const a = await appleArtist(artistName);
+  if (a) {
+    const rows = (await appleLookup(a.artistId, "album")).filter((r) => r.wrapperType === "collection" && r.collectionName && keep(r));
+    if (rows.length) return rows.map(toAlbum);
+  }
+  const d = await jsonp("https://itunes.apple.com/search", { media: "music", entity: "album", attribute: "artistTerm", country: "TR", limit: 200, term: artistName }, 15000);
+  const want = norm(artistName);
+  return (d.results || []).filter((r) => r.collectionName && artistMatches(r.artistName, want) && keep(r)).map(toAlbum);
+}
+
+async function appleAlbumTracksById(cid, cover) {
+  const rows = await appleLookup(cid, "song");
+  const col = rows.find((r) => r.wrapperType === "collection");
+  const art = cover || (col ? String(col.artworkUrl100 || "").replace("100x100bb", "400x400bb") : "");
+  return rows.filter((r) => r.wrapperType === "track" && r.trackName).map((r) => ({
+    id: "t" + r.trackId, name: r.trackName, artist: r.artistName,
+    album: col ? col.collectionName : "", cover: art
+  }));
+}
+
+async function appleAlbumTracks(artistName, albumName) {
+  const term = (artistName ? artistName + " " : "") + albumName;
+  const d = await jsonp("https://itunes.apple.com/search", { media: "music", entity: "album", country: "TR", limit: 12, term: term }, 15000);
+  const list = d.results || [];
+  const want = norm(albumName);
+  let hit = list.find((r) => norm(r.collectionName) === want) ||
+            list.find((r) => norm(r.collectionName).indexOf(want) !== -1) || list[0];
+  if (!hit) throw new Error('"' + albumName + '" adlı albüm bulunamadı.');
+  const l = await jsonp("https://itunes.apple.com/lookup", { id: hit.collectionId, entity: "song", limit: 200, country: "TR" }, 15000);
+  const cover = String(hit.artworkUrl100 || "").replace("100x100bb", "400x400bb");
+  return (l.results || []).filter((r) => r.wrapperType === "track" && r.trackName).map((r) => ({
+    id: "t" + r.trackId, name: r.trackName, artist: r.artistName, album: hit.collectionName, cover: cover
+  }));
+}
+
+async function catalogArtists(names) {
+  const out = [];
+  for (const n of names) {
+    let nm = n, pic = "";
+    try {
+      const d = await jsonp("https://api.deezer.com/search/artist", { q: n, limit: 8, output: "jsonp" }, 15000);
+      const list = d.data || [];
+      const w = norm(n);
+      const a = list.find((x) => norm(x.name) === w) || list[0];
+      if (a) { nm = a.name; pic = a.picture_big || a.picture_medium || ""; }
+    } catch (e) {}
+    out.push({ id: "ar" + out.length, name: nm, artist: "", cover: pic });
+  }
+  return out;
+}
+
+async function catalogArtist(name) {
+  const want = norm(name);
+  let err = null;
+
+  // 1 — exact artist, then that artist's own tracks
+  try {
+    const a = await appleArtist(name);
+    if (a) {
+      const rows = (await appleLookup(a.artistId, "song")).filter((r) => r.wrapperType === "track" && r.trackName);
+      if (rows.length >= 5) {
+        return dedupe(rows.map((r) => ({
+          id: "a" + r.trackId, name: r.trackName, artist: r.artistName, album: r.collectionName,
+          cover: String(r.artworkUrl100 || "").replace("100x100bb", "400x400bb")
+        })));
+      }
+    }
+  } catch (e) { err = e; }
+
+  // 2 — plain search, but only rows whose artist name actually matches
+  let raw = [];
+  try { raw = await appleSearch(name, 200); } catch (e) { err = err || e; }
+  let mine = raw.filter((t) => artistMatches(t.artist, want));
+  if (mine.length >= 5) return dedupe(mine);
+
+  // 3 — Deezer, same strictness
+  try {
+    const d = await deezerSearch(name, 100);
+    const dm = d.filter((t) => artistMatches(t.artist, want));
+    if (dm.length > mine.length) mine = dm;
+  } catch (e) { err = err || e; }
+
+  if (!mine.length) throw new Error('"' + name + '" için şarkı bulunamadı. Adı tam yazmayı dene' + (err ? " (" + err.message + ")" : "") + ".");
+  return dedupe(mine);
+}
+
+async function paintCovers(tracks, onTick) {
+  const need = tracks.filter((t) => !t.cover);
+  let done = 0;
+  for (let i = 0; i < need.length; i += 4) {
+    await Promise.all(need.slice(i, i + 4).map(async (t) => {
+      try { const h = await appleSearch(t.artist + " " + t.name, 1); if (h[0] && h[0].cover) t.cover = h[0].cover; }
+      catch (e) {}
+      done++; onTick && onTick(done, need.length);
+    }));
+  }
+  return tracks;
+}
+
+/* ───────── engine: Spotify (PKCE) ───────── */
+const SP = {
+  key: "spotify_auth",
+  redirect: () => location.origin + location.pathname,
+  async pkce() {
+    const rnd = crypto.getRandomValues(new Uint8Array(48));
+    const verifier = btoa(String.fromCharCode.apply(null, rnd)).replace(/[^a-zA-Z0-9]/g, "").slice(0, 96);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+    const challenge = btoa(String.fromCharCode.apply(null, new Uint8Array(digest)))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return { verifier, challenge };
+  },
+  async login(clientId) {
+    if (!crypto.subtle) throw new Error("Bu sayfa güvenli bağlamda değil. Spotify girişi için sayfanın https üzerinden ya da localhost'tan açılması gerekiyor.");
+    const { verifier, challenge } = await SP.pkce();
+    sessionStorage.setItem("ks_verifier", verifier);
+    await store.set("client_id", clientId);
+    const p = new URLSearchParams({
+      client_id: clientId, response_type: "code", redirect_uri: SP.redirect(),
+      code_challenge_method: "S256", code_challenge: challenge,
+      scope: "playlist-read-private playlist-read-collaborative user-library-read user-top-read user-follow-read"
+    });
+    location.href = "https://accounts.spotify.com/authorize?" + p.toString();
+  },
+  async exchange(code) {
+    const clientId = await store.get("client_id");
+    const verifier = sessionStorage.getItem("ks_verifier");
+    const res = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: clientId, grant_type: "authorization_code", code: code, redirect_uri: SP.redirect(), code_verifier: verifier })
+    });
+    const d = await res.json();
+    if (d.error) throw new Error(d.error_description || d.error);
+    await store.set(SP.key, { token: d.access_token, refresh: d.refresh_token, exp: Date.now() + (d.expires_in - 60) * 1000 });
+  },
+  async refresh() {
+    const a = await store.get(SP.key); const clientId = await store.get("client_id");
+    if (!a || !a.refresh || !clientId) throw new Error("Oturum yok.");
+    const res = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: clientId, grant_type: "refresh_token", refresh_token: a.refresh })
+    });
+    const d = await res.json();
+    if (d.error) throw new Error("Oturum yenilenemedi. Tekrar giriş yap.");
+    const next = { token: d.access_token, refresh: d.refresh_token || a.refresh, exp: Date.now() + (d.expires_in - 60) * 1000 };
+    await store.set(SP.key, next); return next.token;
+  },
+  async token() {
+    const a = await store.get(SP.key);
+    if (!a) return null;
+    if (Date.now() < a.exp) return a.token;
+    return await SP.refresh();
+  },
+  async api(path) {
+    const t = await SP.token();
+    if (!t) throw new Error("Spotify oturumu yok. Ayarlar'dan giriş yap.");
+    const res = await fetch("https://api.spotify.com/v1" + path, { headers: { Authorization: "Bearer " + t } });
+    if (res.status === 401) throw new Error("Oturum süresi doldu. Ayarlar'dan tekrar giriş yap.");
+    if (res.status === 403) throw new Error("Bu veriye izin verilmemiş (403). Spotify uygulamanda hesabın kullanıcı olarak ekli mi?");
+    if (!res.ok) throw new Error("Spotify hatası " + res.status);
+    return res.json();
+  },
+  async pages(path, cap) {
+    let out = [], url = path, guard = 0;
+    while (url && out.length < cap && guard++ < 12) {
+      const d = await SP.api(url);
+      out = out.concat(d.items || []);
+      url = d.next ? d.next.replace("https://api.spotify.com/v1", "") : null;
+    }
+    return out;
+  }
+};
+
+const spTrack = (t) => t && t.id ? {
+  id: t.id, name: t.name,
+  artist: (t.artists || []).map((a) => a.name).join(", "),
+  album: t.album ? t.album.name : "",
+  cover: t.album && t.album.images && t.album.images.length ? t.album.images[t.album.images.length > 1 ? 1 : 0].url : ""
+} : null;
+
+async function spPlaylists() {
+  const items = await SP.pages("/me/playlists?limit=50", 200);
+  return items.filter(Boolean).map((p) => ({ id: p.id, name: p.name, total: p.tracks ? p.tracks.total : 0 }));
+}
+async function spPlaylistTracks(id, cap) {
+  const items = await SP.pages("/playlists/" + id + "/tracks?limit=100", cap);
+  return items.map((i) => spTrack(i.track)).filter(Boolean);
+}
+async function spLiked(cap) {
+  const items = await SP.pages("/me/tracks?limit=50", cap);
+  return items.map((i) => spTrack(i.track)).filter(Boolean);
+}
+async function spTop(range) {
+  const d = await SP.api("/me/top/tracks?limit=50&time_range=" + range);
+  return (d.items || []).map(spTrack).filter(Boolean);
+}
+async function spArtistAll(name, cap) {
+  const art = await spFindArtist(name);
+  const albums = await SP.pages("/artists/" + art.id + "/albums?include_groups=album,single&limit=50", 80);
+  const ids = albums.map((a) => a.id).slice(0, 40);
+  let out = [];
+  for (let i = 0; i < ids.length; i += 20) {
+    const d = await SP.api("/albums?ids=" + ids.slice(i, i + 20).join(","));
+    (d.albums || []).forEach((al) => {
+      (al.tracks && al.tracks.items ? al.tracks.items : []).forEach((t) => {
+        const tr = spTrack(t);
+        if (tr) { tr.cover = al.images && al.images.length ? al.images[al.images.length > 1 ? 1 : 0].url : ""; out.push(tr); }
+      });
+    });
+    if (out.length > cap * 3) break;
+  }
+  return out;
+}
+async function spArtistLiked(name, cap) {
+  const all = await spLiked(1000);
+  const want = norm(name);
+  return all.filter((t) => artistMatches(t.artist, want));
+}
+
+async function spSavedAlbums(cap) {
+  const items = await SP.pages("/me/albums?limit=50", cap || 200);
+  return items.map((i) => i.album).filter(Boolean)
+    .filter((a) => isAlbumLike(a.name, a.total_tracks, a.album_type))
+    .map((a) => ({
+      id: a.id, name: a.name, artist: (a.artists || []).map((x) => x.name).join(", "),
+      cover: a.images && a.images.length ? a.images[a.images.length > 1 ? 1 : 0].url : ""
+    }));
+}
+
+async function spFindArtist(name) {
+  const d = await SP.api("/search?type=artist&limit=10&q=" + encodeURIComponent(name));
+  const list = (d.artists && d.artists.items) || [];
+  if (!list.length) throw new Error('"' + name + '" Spotify\'da bulunamadı.');
+  const want = norm(name);
+  return list.find((a) => norm(a.name) === want) || list.find((a) => artistMatches(a.name, want)) || list[0];
+}
+
+async function spArtistAlbums(names) {
+  let out = [];
+  for (const n of names) {
+    const a = await spFindArtist(n);
+    const albums = await SP.pages("/artists/" + a.id + "/albums?include_groups=album,single&limit=50", 120);
+    out = out.concat(albums
+      .filter((al) => isAlbumLike(al.name, al.total_tracks, al.album_type))
+      .map((al) => ({
+        id: al.id, name: al.name, artist: (al.artists || []).map((x) => x.name).join(", "),
+        count: Number(al.total_tracks) || 0,
+        cover: al.images && al.images.length ? al.images[al.images.length > 1 ? 1 : 0].url : ""
+      })));
+  }
+  return out;
+}
+
+async function spFollowedArtists() {
+  let out = [], after = null, guard = 0;
+  while (guard++ < 8) {
+    const d = await SP.api("/me/following?type=artist&limit=50" + (after ? "&after=" + after : ""));
+    const a = d.artists || {};
+    out = out.concat(a.items || []);
+    after = a.cursors && a.cursors.after;
+    if (!after || !(a.items || []).length) break;
+  }
+  return out.map((a) => ({ id: a.id, name: a.name, artist: "", cover: a.images && a.images.length ? a.images[a.images.length > 1 ? 1 : 0].url : "" }));
+}
+
+async function spTopArtists(range) {
+  const d = await SP.api("/me/top/artists?limit=50&time_range=" + range);
+  return (d.items || []).map((a) => ({ id: a.id, name: a.name, artist: "", cover: a.images && a.images.length ? a.images[a.images.length > 1 ? 1 : 0].url : "" }));
+}
+
+async function spAlbumTracksById(id, cover) {
+  const items = await SP.pages("/albums/" + id + "/tracks?limit=50", 100);
+  return items.map((t) => ({
+    id: t.id, name: t.name, artist: (t.artists || []).map((x) => x.name).join(", "), cover: cover || ""
+  }));
+}
+
+async function spAlbumTracks(artistName, albumName) {
+  const q = (artistName ? 'artist:"' + artistName + '" ' : "") + 'album:"' + albumName + '"';
+  const d = await SP.api("/search?type=album&limit=5&q=" + encodeURIComponent(q));
+  const al = d.albums && d.albums.items && d.albums.items[0];
+  if (!al) throw new Error('"' + albumName + '" Spotify\'da bulunamadı.');
+  const cover = al.images && al.images.length ? al.images[al.images.length > 1 ? 1 : 0].url : "";
+  const items = await SP.pages("/albums/" + al.id + "/tracks?limit=50", 100);
+  return items.map((t) => ({
+    id: t.id, name: t.name, artist: (t.artists || []).map((x) => x.name).join(", "), album: al.name, cover: cover
+  }));
+}
+
+/* ───────── source description ───────── */
+function sourceLabel(s) {
+  if (!s) return "";
+  if (s.kind === "playlists") return s.playlists.map((p) => p.name).join(" + ");
+  if (s.kind === "liked") return "Beğenilen şarkılar";
+  if (s.kind === "top") return "En çok dinlediklerim · " + ({ short_term: "4 hafta", medium_term: "6 ay", long_term: "tüm zamanlar" }[s.range]);
+  if (s.kind === "artist") return s.artist;
+  if (s.kind === "spArtist") return s.artist + " · Spotify";
+  if (s.kind === "artistLiked") return s.artist + " · beğendiklerim";
+  if (s.kind === "manual") return s.title || "Elle girilen liste";
+  if (s.kind === "album" || s.kind === "spAlbumTracks") return s.album + (s.artist ? " · " + s.artist : "");
+  if (s.kind === "catAlbums" || s.kind === "spAlbums") return s.names.join(" + ") + " · albümler";
+  if (s.kind === "savedAlbums") return "Kaydedilen albümler";
+  if (s.kind === "manualArtists") return "Seçilen sanatçılar";
+  if (s.kind === "followed") return "Takip ettiğin sanatçılar";
+  if (s.kind === "topArtists") return "En çok dinlediğin sanatçılar · " + ({ short_term: "4 hafta", medium_term: "6 ay", long_term: "tüm zamanlar" }[s.range]);
+  return "Kaynak";
+}
+const sourceKey = (s) => s.kind + ":" + sourceLabel(s).toLowerCase();
+const runLabel = () => sourceLabel(S.src) + (S.consolation ? " · teselli" : "");
+
+async function buildPool(src, need, onProgress) {
+  onProgress(0, need, "Getiriliyor");
+  let pool = [];
+  if (src.kind === "artist") pool = await catalogArtist(src.artist);
+  else if (src.kind === "manual") pool = dedupe(src.tracks);
+  else if (src.kind === "playlists") {
+    for (const p of src.playlists) pool = pool.concat(await spPlaylistTracks(p.id, 300));
+    pool = dedupe(pool);
+  }
+  else if (src.kind === "liked") pool = dedupe(await spLiked(400));
+  else if (src.kind === "top") pool = dedupe(await spTop(src.range));
+  else if (src.kind === "spArtist") pool = dedupe(await spArtistAll(src.artist, need));
+  else if (src.kind === "artistLiked") pool = dedupe(await spArtistLiked(src.artist, need));
+  else if (src.kind === "album") pool = dedupe(src.cid ? await appleAlbumTracksById(src.cid, src.cover) : await appleAlbumTracks(src.artist, src.album));
+  else if (src.kind === "spAlbumTracks") pool = dedupe(src.aid ? await spAlbumTracksById(src.aid, src.cover) : await spAlbumTracks(src.artist, src.album));
+  else if (src.kind === "catAlbums") { for (const n of src.names) pool = pool.concat(await appleAlbums(n)); pool = dedupe(pool); }
+  else if (src.kind === "spAlbums") pool = dedupe(await spArtistAlbums(src.names));
+  else if (src.kind === "savedAlbums") pool = dedupe(await spSavedAlbums(300));
+  else if (src.kind === "manualArtists") pool = dedupe(await catalogArtists(src.names));
+  else if (src.kind === "followed") pool = dedupe(await spFollowedArtists());
+  else if (src.kind === "topArtists") pool = dedupe(await spTopArtists(src.range));
+
+  if (pool.length < need) throw new Error("Bu kaynakta " + pool.length + " şarkı bulundu, " + need + " gerekiyor. Daha küçük bir mod dene.");
+  const picked = shuffle(pool).slice(0, need);
+  const isArtist = src.kind === "manualArtists" || src.kind === "followed" || src.kind === "topArtists";
+  if (!isArtist && picked.some((t) => !t.cover)) await paintCovers(picked, (d, t) => onProgress(d, t, "Kapaklar"));
+  return picked;
+}
+
+/* ───────── state ───────── */
+const ACCENTS = {
+  karanfil: { label: "Karanfil", hex: "#E63E24", ink: "#FFF1EC" },
+  kehribar: { label: "Kehribar", hex: "#E0A32E", ink: "#1B1206" },
+  cam: { label: "Buzlu cam", hex: "#3FA8A0", ink: "#04211F" },
+  mor: { label: "Mürekkep", hex: "#8A6FE8", ink: "#0E0720" }
+};
+
+const S = {
+  screen: "home", mode: "blind",
+  theme: "dark", accent: "karanfil", grain: true,
+  content: "song", kind: "artist", range: "short_term", artist: "", album: "",
+  albums: null, albumsBusy: false, albumsErr: "", albumPick: null,
+  manualText: "", manualTitle: "",
+  size: 10, lists: null, picked: [], listErr: "", listBusy: false,
+  src: null, tracks: [], slots: [], idx: 0,
+  rounds: [[]], current: [], pair: 0, winners: [],
+  prog: { done: 0, total: 0, stage: "" }, err: "", result: null, prev: null,
+  history: [], showBracket: false, spOn: false, clientId: "", diag: [], diagBusy: false,
+  consolation: false,
+  gChamp: null, gQueue: [], gIdx: 0, gWins: {}, gOut: [],
+  runId: 0
+};
+
+const app = $("#app");
+
+function applyChrome() {
+  document.body.dataset.theme = S.theme;
+  const a = ACCENTS[S.accent] || ACCENTS.karanfil;
+  document.body.style.setProperty("--acc", a.hex);
+  document.body.style.setProperty("--accInk", a.ink);
+  $("#grain").hidden = !S.grain;
+}
+async function persist() { await store.set("settings", { theme: S.theme, accent: S.accent, grain: S.grain }); }
+
+function go(screen, mode) { if (mode) S.mode = mode; S.screen = screen; window.scrollTo(0, 0); render(); }
+
+/* ───────── view helpers ───────── */
+const cover = (t, cls) => t && t.cover
+  ? '<img class="' + cls + '" src="' + esc(t.cover) + '" alt="" loading="lazy" onerror="this.removeAttribute(\'src\')">'
+  : '<img class="' + cls + '" alt="">';
+const topBar = (title, back) => '<div class="top">' + (back ? '<button class="back" data-go="' + back + '" aria-label="Geri">&larr;</button>' : "") + '<div class="ttl">' + esc(title) + "</div></div>";
+
+/* ───────── screens ───────── */
+function vHome() {
+  return '<div class="hero"><h1>Kör<span>Sıralama</span></h1>' +
+    "<p>Arkasından ne geleceğini bilmeden karar ver. Verdiğin sıra kilitlenir, geri dönüş yok.</p></div>" +
+    '<button class="mode" data-start="blind"><span class="num">01</span><div class="eyebrow">Tek tek · geri alınamaz</div>' +
+    "<h2>Kör sıralama</h2><p>Şarkılar teker teker gelir, her birini bir sıraya yerleştirirsin. O sıra kapanır.</p></button>" +
+    '<button class="mode" data-start="tournament"><span class="num">02</span><div class="eyebrow">İkili · eleme</div>' +
+    "<h2>Turnuva</h2><p>İki şarkı karşı karşıya. Seçtiğin devam eder, diğeri elenir. Tek şampiyon kalana kadar.</p></button>" +
+    '<button class="mode" data-start="gauntlet"><span class="num">03</span><div class="eyebrow">Kral kalır · sırayla</div>' +
+    "<h2>O mu bu mu?</h2><p>Kazanan tahtta kalır, karşısına yeni rakip çıkar. Seriyi kim kırar?</p></button>" +
+    '<div class="foot"><button data-go="history">Geçmiş</button><button data-go="settings">Ayarlar</button></div>';
+}
+
+const KINDS = [
+  { k: "artist",        c: "song",   label: "Sanatçı diskografisi",   sub: "Bir sanatçının şarkıları",        tag: "Katalog", sp: 0 },
+  { k: "album",         c: "song",   label: "Albüm şarkıları",        sub: "Tek bir albümün içi",             tag: "Katalog", sp: 0 },
+  { k: "manual",        c: "song",   label: "Kendi listem",           sub: "Şarkıları elle yapıştır",         tag: "Elle",    sp: 0 },
+  { k: "playlists",     c: "song",   label: "Çalma listelerim",       sub: "En fazla 3 tane",                 tag: "Spotify", sp: 1 },
+  { k: "liked",         c: "song",   label: "Beğenilen şarkılar",     sub: "Kalp attığın her şey",            tag: "Spotify", sp: 1 },
+  { k: "top",           c: "song",   label: "En çok dinlediklerim",   sub: "Spotify'ın kendi istatistiği",    tag: "Spotify", sp: 1 },
+  { k: "spArtist",      c: "song",   label: "Sanatçı · Spotify",      sub: "Diskografiyi Spotify'dan çeker",  tag: "Spotify", sp: 1 },
+  { k: "artistLiked",   c: "song",   label: "Sanatçı · beğendiklerim",sub: "O sanatçıdan kalp attıkların",    tag: "Spotify", sp: 1 },
+  { k: "spAlbumTracks", c: "song",   label: "Albüm şarkıları · Spotify", sub: "Tek albüm, Spotify'dan",       tag: "Spotify", sp: 1 },
+
+  { k: "catAlbums",     c: "album",  label: "Sanatçı albümleri",      sub: "Single'lar hariç, EP'ler dahil",   tag: "Katalog", sp: 0 },
+  { k: "spAlbums",      c: "album",  label: "Sanatçı albümleri · Spotify", sub: "Single'lar hariç, EP'ler dahil", tag: "Spotify", sp: 1 },
+  { k: "savedAlbums",   c: "album",  label: "Kaydedilen albümler",    sub: "Kitaplığındaki albümler",         tag: "Spotify", sp: 1 },
+
+  { k: "manualArtists", c: "artist", label: "Seçtiğim sanatçılar",    sub: "İsimleri virgülle ayır",          tag: "Katalog", sp: 0 },
+  { k: "followed",      c: "artist", label: "Takip ettiğin sanatçılar", sub: "Spotify'da takiptekiler",       tag: "Spotify", sp: 1 },
+  { k: "topArtists",    c: "artist", label: "En çok dinlediğin sanatçılar", sub: "Spotify'ın istatistiği",    tag: "Spotify", sp: 1 }
+];
+
+const CONTENTS = [["song", "Şarkı"], ["album", "Albüm"], ["artist", "Sanatçı"]];
+const kindOf = (k) => KINDS.find((x) => x.k === k) || KINDS[0];
+const firstKindFor = (c) => {
+  const list = KINDS.filter((x) => x.c === c && (!x.sp || S.spOn));
+  return (list[0] || KINDS.filter((x) => x.c === c)[0]).k;
+};
+const SIZES = { blind: [10, 15, 20, 50], tournament: [16, 32, 64], gauntlet: [20, 40] };
+const SIZE_WORD = { blind: "sıra", tournament: "kişilik", gauntlet: "aday" };
+
+function parseManual(text) {
+  return text.split("\n").map((l) => l.trim()).filter((l) => l.length > 1).map((l, i) => {
+    const m = l.split(/\s[-–—]\s|\t|\s{2,}/);
+    return { id: "m" + i, name: (m[0] || l).trim(), artist: (m[1] || "").trim(), cover: "" };
+  });
+}
+
+function vSetup() {
+  const sizes = SIZES[S.mode] || SIZES.blind;
+  const title = S.mode === "blind" ? "Kör sıralama" : S.mode === "tournament" ? "Turnuva" : "O mu bu mu?";
+  let h = topBar(title, "home");
+
+  h += '<div class="sec"><div class="eyebrow">Neyi sıralıyorsun</div><div class="chips">';
+  CONTENTS.forEach(([c, label]) => {
+    h += '<button class="chip" data-content="' + c + '" data-on="' + (S.content === c ? 1 : 0) + '" style="font-size:15px;padding:13px 4px">' + label + "</button>";
+  });
+  h += "</div></div>";
+
+  h += '<div class="sec"><div class="eyebrow">Kaynak</div>';
+  KINDS.filter((x) => x.c === S.content).forEach((x) => {
+    const locked = x.sp && !S.spOn;
+    h += '<button class="opt" data-kind="' + x.k + '" data-on="' + (S.kind === x.k ? 1 : 0) + '"' + (locked ? ' style="opacity:.45"' : "") + ">" +
+      '<span class="dot"></span><span style="min-width:0">' + esc(x.label) +
+      '<span class="sub">' + esc(locked ? "Spotify girişi gerekiyor" : x.sub) + "</span></span>" +
+      '<span class="tag" data-live="' + (x.sp && S.spOn ? 1 : 0) + '">' + x.tag + "</span></button>";
+  });
+  h += "</div>";
+
+  const K = S.kind;
+  const oneArtist = K === "artist" || K === "spArtist" || K === "artistLiked";
+  const manyArtists = K === "catAlbums" || K === "spAlbums" || K === "manualArtists";
+  const albumPair = K === "album" || K === "spAlbumTracks";
+
+  if (oneArtist || manyArtists || albumPair) {
+    h += '<div class="sec"><div class="eyebrow">' +
+      (manyArtists ? "Sanatçılar · virgülle ayır" : "Sanatçı adı" + (albumPair ? " · boş bırakılabilir" : "")) + "</div>" +
+      '<input class="inp" id="artist" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="' +
+      (manyArtists ? "Mabel Matiz, Melike Şahin, Sezen Aksu" : "örn. Mabel Matiz") + '">';
+    if (albumPair) {
+      h += '<button class="ghost" style="margin-top:10px" data-act="loadAlbums">Albümleri getir</button>';
+      if (S.albumsBusy) h += '<div class="empty">Albümler getiriliyor…</div>';
+      else if (S.albumsErr) h += '<div class="empty">' + esc(S.albumsErr) + "</div>";
+      else if (S.albums) {
+        h += '<div class="eyebrow" style="display:block;margin:16px 0 8px">Albüm seç · ' + S.albums.length + " tane</div>";
+        if (!S.albums.length) h += '<div class="empty">Bu sanatçı için albüm bulunamadı.</div>';
+        S.albums.forEach((al, i) => {
+          h += '<button class="opt" data-album="' + i + '" data-on="' + (S.albumPick && S.albumPick.key === al.key ? 1 : 0) + '">' +
+            '<span class="dot"></span>' + cover(al, "slotart") +
+            '<span style="min-width:0"><b style="font-weight:600;font-size:14px">' + esc(al.name) + "</b>" +
+            '<span class="sub">' + esc(al.artist) + (al.count ? " · " + al.count + " şarkı" : "") + "</span></span>" +
+            (al.count && al.count < S.size ? '<span class="tag">KISA</span>' : "") + "</button>";
+        });
+      }
+    }
+    h += "</div>";
+  }
+
+  if (K === "manual") {
+    const n = parseManual(S.manualText).length;
+    h += '<div class="sec"><div class="eyebrow">Liste adı</div>' +
+      '<input class="inp" id="mtitle" type="text" autocomplete="off" enterkeyhint="done" style="margin-bottom:10px" placeholder="örn. Fatih">' +
+      '<div class="eyebrow" id="mcount" style="display:block;margin-bottom:8px">Şarkılar · her satıra bir tane · ' + n + " okundu</div>" +
+      '<textarea class="inp" id="mtext" autocomplete="off" placeholder="Aşkım Gülüm - Mabel Matiz&#10;Zalim - Mabel Matiz"></textarea></div>';
+  }
+
+  if (K === "playlists") {
+    h += '<div class="sec"><div class="eyebrow">Listeler · ' + S.picked.length + "/3</div>";
+    if (S.listBusy) h += '<div class="empty">Listelerin getiriliyor…</div>';
+    else if (S.listErr) h += '<div class="empty">' + esc(S.listErr) + '</div><button class="ghost" style="margin-top:0" data-act="reloadLists">Tekrar dene</button>';
+    else if (S.lists) S.lists.forEach((pl) => {
+      h += '<button class="opt" data-pick="' + esc(pl.id) + '" data-on="' + (S.picked.some((x) => x.id === pl.id) ? 1 : 0) + '">' +
+        '<span class="dot sq"></span><span>' + esc(pl.name) + (pl.total ? '<span class="sub">' + pl.total + " şarkı</span>" : "") + "</span></button>";
+    });
+    h += "</div>";
+  }
+
+  if (K === "top" || K === "topArtists") {
+    h += '<div class="sec"><div class="eyebrow">Zaman aralığı</div>';
+    [["short_term", "Son 4 hafta"], ["medium_term", "Son 6 ay"], ["long_term", "Tüm zamanlar"]].forEach((r) => {
+      h += '<button class="opt" data-range="' + r[0] + '" data-on="' + (S.range === r[0] ? 1 : 0) + '"><span class="dot"></span><span>' + r[1] + "</span></button>";
+    });
+    h += "</div>";
+  }
+
+  h += '<div class="sec"><div class="eyebrow">Kaç ' + (S.content === "song" ? "şarkı" : S.content === "album" ? "albüm" : "sanatçı") + "</div><div class=\"chips\">";
+  sizes.forEach((n) => {
+    h += '<button class="chip" data-size="' + n + '" data-on="' + (S.size === n ? 1 : 0) + '">' + n +
+      "<small>" + SIZE_WORD[S.mode] + "</small></button>";
+  });
+  h += "</div></div>";
+
+  const names = S.artist.split(",").map((x) => x.trim()).filter(Boolean);
+  const ready = !(kindOf(K).sp && !S.spOn) && (
+    (K === "playlists" && S.picked.length > 0) ||
+    K === "liked" || K === "top" || K === "savedAlbums" || K === "followed" || K === "topArtists" ||
+    (oneArtist && S.artist.trim().length > 1) ||
+    (manyArtists && names.length > 0) ||
+    (albumPair && !!S.albumPick) ||
+    (K === "manual" && parseManual(S.manualText).length >= S.size));
+
+  if (albumPair && S.albumPick && S.albumPick.count && S.albumPick.count < S.size) {
+    h += '<div class="note" style="margin-bottom:10px">"' + esc(S.albumPick.name) + '" ' + S.albumPick.count +
+      " şarkı içeriyor, seçtiğin mod " + S.size + " istiyor. Daha küçük bir mod seç.</div>";
+  }
+  h += '<button class="go" data-act="begin"' + (ready ? "" : " disabled") + ">Başla</button>";
+  return h;
+}
+
+function vLoading() {
+  return '<div class="center"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div>' +
+    '<div class="eyebrow">' + esc(S.prog.stage === "Kapaklar" ? "Kapaklar bulunuyor" : S.prog.stage || "Bağlanılıyor") + "</div>" +
+    '<div class="mono" style="font-size:13px;color:var(--muted)">' + (S.prog.total ? S.prog.done + " / " + S.prog.total : "…") + "</div>" +
+    '<button class="ghost" style="max-width:200px" data-act="cancel">Vazgeç</button></div>';
+}
+
+function vFail() {
+  return '<div class="center"><div style="font-family:var(--display);font-size:40px;color:var(--acc);text-transform:uppercase">Olmadı</div>' +
+    '<p style="color:var(--muted);font-size:14px;line-height:1.6;max-width:32ch">' + esc(S.err) + "</p>" +
+    '<button class="ghost" style="max-width:240px" data-go="setup">Geri dön</button></div>';
+}
+
+function vBlind() {
+  const now = S.tracks[S.idx];
+  const placed = S.slots.filter(Boolean).length;
+  let h = topBar("Kör sıralama", "home");
+  h += '<div class="now"><div class="prog"><span class="eyebrow">' + esc(sourceLabel(S.src)) + "</span>" +
+    '<span class="mono" style="font-size:12px;color:var(--acc);flex:none">' + (placed + 1) + "/" + S.size + "</span></div>" +
+    '<div class="nowcard fresh">' + cover(now, "nowart") +
+    '<div class="nowmeta"><h3>' + esc(now && now.name) + "</h3><p>" + esc(now && now.artist) + "</p></div></div>" +
+    '<div class="pbar"><i style="width:' + (placed / S.size) * 100 + '%"></i></div></div>';
+  h += '<div class="slots">';
+  S.slots.forEach((s, i) => {
+    h += '<button class="slot" data-slot="' + i + '" data-empty="' + (s ? 0 : 1) + '" data-filled="' + (s ? 1 : 0) + '"' + (s ? " disabled" : "") + ">" +
+      '<span class="slotn">' + (i + 1) + "</span>" +
+      (s ? cover(s, "slotart") + '<span class="txt"><b>' + esc(s.name) + "</b><i>" + esc(s.artist) + "</i></span>"
+         : '<span class="slothint">buraya koy</span>') + "</button>";
+  });
+  return h + "</div>";
+}
+
+function vTournament() {
+  const a = S.current[S.pair * 2], b = S.current[S.pair * 2 + 1];
+  const total = S.current.length / 2;
+  let h = topBar(ROUND_NAME(S.current.length), "home");
+  h += '<div class="prog"><span class="eyebrow">' + esc(runLabel()) + "</span>" +
+    '<span class="mono" style="font-size:12px;color:var(--acc);flex:none">' + (S.pair + 1) + "/" + total + "</span></div>" +
+    '<div class="pbar" style="margin-bottom:16px"><i style="width:' + (S.pair / total) * 100 + '%"></i></div>';
+  h += '<div class="duel">' +
+    '<button class="dcard fresh" data-duel="a">' + cover(a, "") + "<span><b>" + esc(a && a.name) + "</b><i>" + esc(a && a.artist) + "</i></span></button>" +
+    '<div class="vs">VEYA</div>' +
+    '<button class="dcard fresh" data-duel="b">' + cover(b, "") + "<span><b>" + esc(b && b.name) + "</b><i>" + esc(b && b.artist) + "</i></span></button></div>";
+  return h;
+}
+
+function vGauntlet() {
+  const ch = S.gChamp, rival = S.gQueue[S.gIdx];
+  const streak = S.gWins[ch.uid] || 0;
+  const total = S.gQueue.length;
+  let h = topBar("O mu bu mu?", "home");
+  h += '<div class="prog"><span class="eyebrow">' + esc(sourceLabel(S.src)) + "</span>" +
+    '<span class="mono" style="font-size:12px;color:var(--acc);flex:none">' + (S.gIdx + 1) + "/" + total + "</span></div>" +
+    '<div class="pbar" style="margin-bottom:16px"><i style="width:' + (S.gIdx / total) * 100 + '%"></i></div>';
+  h += '<div class="duel">' +
+    '<div class="eyebrow" style="margin-bottom:-2px">Tahtta · ' + streak + " galibiyet</div>" +
+    '<button class="dcard" data-gau="c">' + cover(ch, "") + "<span><b>" + esc(ch.name) + "</b><i>" + esc(ch.artist) + "</i></span></button>" +
+    '<div class="vs">VEYA</div>' +
+    '<div class="eyebrow" style="margin-bottom:-2px">Rakip</div>' +
+    '<button class="dcard fresh" data-gau="r">' + cover(rival, "") + "<span><b>" + esc(rival.name) + "</b><i>" + esc(rival.artist) + "</i></span></button></div>";
+  return h;
+}
+
+function vGauntletResult() {
+  const r = S.result, items = r.items;
+  const champ = items[0];
+  let h = topBar("Sonuç", "home");
+  h += '<div class="shot"><div class="shead"><div class="eyebrow">O mu bu mu? · ' + r.size + " aday</div>" +
+    "<h2>" + esc(r.label) + "</h2><p>" + fmtDate(r.ts) + "</p></div>";
+  h += '<div class="podium"><div class="eyebrow" style="margin-bottom:10px">Tahtta kalan</div>' + cover(champ, "") +
+    "<h3>" + esc(champ.name) + "</h3><p>" + esc(champ.artist || "") + "</p>" +
+    '<p class="mono" style="margin-top:8px;color:var(--acc);font-size:12px">' + champ.wins + " GALİBİYET</p></div>";
+  h += '<div style="margin-top:18px"><div class="eyebrow" style="margin-bottom:8px">En uzun seriler</div>';
+  items.forEach((t, i) => {
+    h += '<div class="row"><span class="rown">' + (i + 1) + "</span>" + cover(t, "") +
+      '<span class="txt"><b>' + esc(t.name) + "</b><i>" + esc(t.artist || "") + "</i></span>" +
+      '<span class="delta" style="color:' + (t.wins > 0 ? "var(--acc)" : "var(--muted)") + '">' + t.wins + "G</span></div>";
+  });
+  h += "</div></div>";
+  h += '<button class="go" data-act="again">Tekrar dene</button><button class="ghost" data-go="home">Ana sayfa</button>';
+  return h;
+}
+
+function vBlindResult() {
+  const r = S.result;
+  let pi = null;
+  if (S.prev) { pi = new Map(); S.prev.items.forEach((t, i) => pi.set(norm(t.name) + "|" + norm(t.artist), i)); }
+  let h = topBar("Sonuç", "home");
+  h += '<div class="shot"><div class="shead"><div class="eyebrow">Kör sıralama · ' + r.items.length + " şarkı</div>" +
+    "<h2>" + esc(r.label) + "</h2><p>" + fmtDate(r.ts) + (S.prev ? " · önceki: " + fmtDate(S.prev.ts) : "") + "</p></div>";
+  r.items.forEach((t, i) => {
+    let d = null;
+    if (pi) { const p = pi.get(norm(t.name) + "|" + norm(t.artist)); if (p !== undefined && p !== i) d = p - i; }
+    h += '<div class="row"><span class="rown">' + (i + 1) + "</span>" + cover(t, "") +
+      '<span class="txt"><b>' + esc(t.name) + "</b><i>" + esc(t.artist) + "</i></span>" +
+      (d !== null ? '<span class="delta" style="color:' + (d > 0 ? "var(--acc)" : "var(--muted)") + '">' + (d > 0 ? "↑" : "↓") + Math.abs(d) + "</span>" : "") + "</div>";
+  });
+  h += "</div>";
+  h += '<button class="go" data-act="again">Tekrar dene</button><button class="ghost" data-go="home">Ana sayfa</button>';
+  return h;
+}
+
+function vTournamentResult() {
+  const r = S.result, rounds = r.rounds;
+  const fin = rounds[rounds.length - 1][0], champ = fin.w;
+  const runner = fin.a === champ ? fin.b : fin.a;
+  const semis = rounds.length >= 2 ? rounds[rounds.length - 2].map((m) => (m.a === m.w ? m.b : m.a)) : [];
+  const path = rounds.map((rd) => { const m = rd.find((x) => x.w === champ); return m ? { round: ROUND_NAME(rd.length * 2), beat: m.a === champ ? m.b : m.a } : null; }).filter(Boolean);
+
+  let h = topBar("Sonuç", "home");
+  h += '<div class="shot"><div class="shead"><div class="eyebrow">' + (r.consolation ? "Teselli turu" : "Turnuva") + " · " + r.size + " şarkı</div>" +
+    "<h2>" + esc(r.label) + "</h2><p>" + fmtDate(r.ts) +
+    (r.consolation ? " · erken elenenler arasından" : "") + "</p></div>";
+  h += '<div class="podium"><div class="eyebrow" style="margin-bottom:10px">' + (r.consolation ? "En iyi kaybeden" : "Şampiyon") + "</div>" + cover(champ, "") +
+    "<h3>" + esc(champ.name) + "</h3><p>" + esc(champ.artist) + "</p></div>";
+  h += '<div class="runners"><div class="runner">' + cover(runner, "") + "<b>" + esc(runner.name) + "</b><i>Finalist</i></div>";
+  semis.slice(0, 2).forEach((t) => { h += '<div class="runner">' + cover(t, "") + "<b>" + esc(t.name) + "</b><i>Yarı final</i></div>"; });
+  h += "</div>";
+  h += '<div style="margin-top:22px"><div class="eyebrow" style="margin-bottom:8px">Şampiyonun yolu</div>';
+  path.forEach((p) => {
+    h += '<div class="prow"><span class="ptag">' + p.round + "</span>" + cover(p.beat, "") +
+      '<span class="txt"><b>' + esc(p.beat.name) + "</b><i>" + esc(p.beat.artist) + "</i></span></div>";
+  });
+  h += "</div>";
+  if (S.showBracket) {
+    h += '<div style="margin-top:22px"><div class="eyebrow" style="margin-bottom:8px">Tüm tablo</div><div class="bracket">';
+    rounds.forEach((rd) => {
+      h += '<div class="bcol"><div class="eyebrow">' + ROUND_NAME(rd.length * 2) + "</div>";
+      rd.forEach((m) => {
+        h += '<div class="bmatch"><div class="bteam" data-w="' + (m.w === m.a ? 1 : 0) + '">' + esc(m.a.name) + "</div>" +
+          '<div class="bteam" data-w="' + (m.w === m.b ? 1 : 0) + '">' + esc(m.b.name) + "</div></div>";
+      });
+      h += "</div>";
+    });
+    h += "</div></div>";
+  }
+  h += "</div>";
+  h += '<button class="ghost" data-act="bracket">' + (S.showBracket ? "Tabloyu gizle" : "Tüm tabloyu gör") + "</button>";
+  if (!r.consolation && r.size >= 16 && r.rounds) {
+    h += '<button class="go" data-act="consol" style="margin-top:10px">Teselli turu · ' + (r.size / 2) + " şarkı</button>" +
+      '<div class="note" style="margin-top:8px;font-size:12px">Şampiyon ve finalist dışarıda. En uzağa gidenler yeniden yarışır.</div>';
+  }
+  h += '<button class="go" data-act="again">Tekrar dene</button><button class="ghost" data-go="home">Ana sayfa</button>';
+  return h;
+}
+
+function vHistory() {
+  let h = topBar("Geçmiş", "home");
+  if (!S.history.length) h += '<div class="empty">Henüz kayıt yok.<br>Bir sıralama bitirdiğinde burada durur ve aynı kaynağı tekrar sıraladığında farkı gösterir.</div>';
+  S.history.forEach((x, i) => {
+    h += '<button class="hcard" data-hist="' + i + '"><b>' + esc(x.label) + "</b>" +
+      "<span>" + (x.mode === "blind" ? "Kör sıralama" : x.mode === "gauntlet" ? "O mu bu mu?" : "Turnuva") + " · " + x.size + " · " + fmtDate(x.ts) + "</span></button>";
+  });
+  if (S.history.length) h += '<button class="ghost" data-act="clearHist">Geçmişi temizle</button>';
+  return h;
+}
+
+function vSettings() {
+  let h = topBar("Ayarlar", "home");
+  h += '<div class="sec"><div class="eyebrow">Tema</div>';
+  [["dark", "Karanlık"], ["light", "Aydınlık"]].forEach(([k, l]) => {
+    h += '<button class="opt" data-theme="' + k + '" data-on="' + (S.theme === k ? 1 : 0) + '"><span class="dot"></span><span>' + l + "</span></button>";
+  });
+  h += "</div>";
+  h += '<div class="sec"><div class="eyebrow">Vurgu rengi</div><div class="sws">';
+  Object.keys(ACCENTS).forEach((k) => {
+    h += '<button class="sw" data-accent="' + k + '" data-on="' + (S.accent === k ? 1 : 0) + '" style="background:' + ACCENTS[k].hex + '" aria-label="' + ACCENTS[k].label + '"></button>';
+  });
+  h += "</div></div>";
+  h += '<div class="sec"><div class="eyebrow">Doku</div>' +
+    '<button class="opt" data-act="grain" data-on="' + (S.grain ? 1 : 0) + '"><span class="dot sq"></span>' +
+    '<span>Grenli kaplama<span class="sub">Ekrana ince bir baskı dokusu ekler</span></span></button></div>';
+
+  h += '<div class="sec"><div class="eyebrow">Spotify</div>';
+  if (S.spOn) {
+    h += '<div class="note" style="margin-bottom:10px">Bağlı. Çalma listelerin, beğendiklerin ve en çok dinlediklerin kullanılabilir.</div>' +
+      '<button class="ghost" style="margin-top:0" data-act="spOut">Bağlantıyı kes</button>';
+  } else if (location.protocol === "file:") {
+    h += '<div class="note">Spotify girişi <code>file://</code> üzerinden çalışmaz. Sayfayı bir sunucudan açman gerekiyor — en kolayı dosyanın olduğu klasörde <code>python -m http.server 8080</code> çalıştırıp <code>http://127.0.0.1:8080</code> adresine gitmek. Katalog ve elle liste modları burada da sorunsuz çalışır.</div>';
+  } else {
+    h += '<div class="note" style="margin-bottom:10px">Kendi Spotify uygulamanı oluştur (developer.spotify.com &rarr; Create app), Redirect URI olarak tam olarak şunu gir:<br><code>' + esc(SP.redirect()) + '</code><br>Sonra Client ID\'yi buraya yapıştır.</div>' +
+      '<input class="inp" id="cid" type="text" autocomplete="off" spellcheck="false" placeholder="Client ID" style="margin-bottom:8px">' +
+      '<button class="go" data-act="spIn">Spotify\'a bağlan</button>';
+  }
+  h += "</div>";
+  h += '<button class="ghost" data-go="diag">Bağlantı testi</button>';
+  return h;
+}
+
+function vDiag() {
+  let h = topBar("Bağlantı testi", "settings");
+  h += '<p class="note" style="margin-top:0">Her yolu tek tek dener ve sonucu olduğu gibi yazar.</p>' +
+    '<button class="go"' + (S.diagBusy ? " disabled" : "") + ' data-act="runDiag">' + (S.diagBusy ? "Deneniyor…" : "Testi başlat") + "</button>";
+  h += '<div style="margin-top:18px">';
+  S.diag.forEach((d) => {
+    h += '<div class="diag" data-ok="' + (d.ok ? 1 : 0) + '"><b>' + (d.ok ? "✓ " : "✕ ") + esc(d.name) + "</b><pre>" + esc(d.body) + "</pre></div>";
+  });
+  if (S.diagBusy) h += '<div class="empty">Sırayla deneniyor…</div>';
+  return h + "</div>";
+}
+
+const VIEWS = {
+  home: vHome, setup: vSetup, loading: vLoading, fail: vFail, blind: vBlind,
+  tournament: vTournament, gauntlet: vGauntlet, history: vHistory, settings: vSettings, diag: vDiag,
+  result: () => S.result && S.result.mode === "blind" ? vBlindResult()
+    : S.result && S.result.mode === "gauntlet" ? vGauntletResult() : vTournamentResult()
+};
+
+const FIELDS = { artist: "artist", album: "album", mtitle: "manualTitle", mtext: "manualText", cid: "clientId" };
+
+function render() {
+  applyChrome();
+
+  const act = document.activeElement;
+  const keepId = act && FIELDS[act.id] ? act.id : null;
+  const caret = keepId ? act.selectionStart : null;
+
+  app.innerHTML = (VIEWS[S.screen] || vHome)();
+
+  // inputs are created empty, then filled from state — avoids attribute/property drift
+  Object.keys(FIELDS).forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = S[FIELDS[id]] || "";
+  });
+
+  if (keepId) {
+    const el = document.getElementById(keepId);
+    if (el) {
+      el.focus({ preventScroll: true });
+      try { el.setSelectionRange(caret, caret); } catch (e) {}
+    }
+  }
+}
+
+/* ───────── actions ───────── */
+async function loadLists() {
+  S.listBusy = true; S.listErr = ""; render();
+  try { S.lists = await spPlaylists(); }
+  catch (e) { S.listErr = e.message || "Listeler alınamadı."; }
+  S.listBusy = false; render();
+}
+
+async function loadAlbums() {
+  const name = S.artist.trim();
+  if (name.length < 2) { S.albumsErr = "Önce sanatçı adını yaz."; render(); return; }
+  S.albumsBusy = true; S.albumsErr = ""; S.albums = null; S.albumPick = null; render();
+  try {
+    let list;
+    if (S.kind === "spAlbumTracks") {
+      list = (await spArtistAlbums([name])).map((a) => ({ key: "s" + a.id, aid: a.id, name: a.name, artist: a.artist, cover: a.cover, count: a.count }));
+    } else {
+      list = (await appleAlbums(name)).map((a) => ({ key: "a" + a.cid, cid: a.cid, name: a.name, artist: a.artist, cover: a.cover, count: a.count }));
+    }
+    const seen = new Set();
+    S.albums = list.filter((a) => { const k = norm(a.name); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+  } catch (e) {
+    S.albumsErr = e.message || "Albümler alınamadı.";
+  }
+  S.albumsBusy = false; render();
+}
+
+async function begin() {
+  const k = S.kind;
+  if (k === "playlists") S.src = { kind: k, playlists: S.picked.slice() };
+  else if (k === "top") S.src = { kind: k, range: S.range };
+  else if (k === "artist" || k === "spArtist" || k === "artistLiked") S.src = { kind: k, artist: S.artist.trim() };
+  else if (k === "manual") S.src = { kind: k, tracks: parseManual(S.manualText), title: S.manualTitle.trim() };
+  else if (k === "album" || k === "spAlbumTracks") {
+    const a = S.albumPick || {};
+    S.src = { kind: k, artist: a.artist || S.artist.trim(), album: a.name || S.album.trim(), cid: a.cid, aid: a.aid, cover: a.cover };
+  }
+  else if (k === "catAlbums" || k === "spAlbums" || k === "manualArtists")
+    S.src = { kind: k, names: S.artist.split(",").map((x) => x.trim()).filter(Boolean) };
+  else if (k === "topArtists") S.src = { kind: k, range: S.range };
+  else S.src = { kind: k };
+
+  const my = ++S.runId;
+  S.consolation = false;
+  S.prog = { done: 0, total: 0, stage: "" };
+  S.err = "";
+  go("loading");
+  try {
+    const picked = await buildPool(S.src, S.size, (done, total, stage) => {
+      if (S.runId !== my) return;
+      S.prog = { done: done, total: total, stage: stage };
+      if (S.screen === "loading") render();
+    });
+    if (S.runId !== my) return;
+    S.tracks = shuffle(picked).slice(0, S.size);
+    S.tracks.forEach((t, i) => { t.uid = "u" + i; });
+    if (S.mode === "blind") { S.slots = new Array(S.size).fill(null); S.idx = 0; go("blind"); }
+    else if (S.mode === "gauntlet") {
+      S.gChamp = S.tracks[0]; S.gQueue = S.tracks.slice(1); S.gIdx = 0; S.gWins = {}; S.gOut = [];
+      go("gauntlet");
+    }
+    else { S.rounds = [[]]; S.current = S.tracks.slice(0, S.size); S.pair = 0; S.winners = []; go("tournament"); }
+  } catch (e) {
+    if (S.runId !== my) return;
+    S.err = e.message || "Bir şeyler ters gitti.";
+    go("fail");
+  }
+}
+
+async function pushHistory(entry) {
+  S.history = [entry].concat(S.history).slice(0, 40);
+  await store.set("history", S.history);
+}
+
+async function finishBlind() {
+  const entry = {
+    id: String(Date.now()), ts: Date.now(), mode: "blind", size: S.size,
+    key: sourceKey(S.src), label: sourceLabel(S.src),
+    items: S.slots.map((t) => ({ name: t.name, artist: t.artist, cover: t.cover }))
+  };
+  S.prev = S.history.find((h) => h.mode === "blind" && h.key === entry.key) || null;
+  S.result = entry;
+  go("result");
+  await pushHistory(entry);
+}
+
+async function finishTournament(rounds) {
+  const entry = {
+    id: String(Date.now()), ts: Date.now(), mode: "tournament", size: S.size,
+    key: sourceKey(S.src), label: runLabel(), rounds: rounds, consolation: S.consolation
+  };
+  S.result = entry; S.prev = null; S.showBracket = false;
+  go("result");
+  await pushHistory(entry);
+}
+
+function gauntletPick(which) {
+  const ch = S.gChamp, rival = S.gQueue[S.gIdx];
+  const win = which === "c" ? ch : rival;
+  const lose = which === "c" ? rival : ch;
+  S.gWins[win.uid] = (S.gWins[win.uid] || 0) + 1;
+  S.gOut.push({ t: lose, wins: S.gWins[lose.uid] || 0, at: S.gIdx });
+  S.gChamp = win;
+  S.gIdx++;
+  if (S.gIdx >= S.gQueue.length) { finishGauntlet(); return; }
+  render();
+}
+
+async function finishGauntlet() {
+  const ranked = [{ t: S.gChamp, wins: S.gWins[S.gChamp.uid] || 0, at: 1e9 }]
+    .concat(S.gOut)
+    .sort((a, b) => (b.wins - a.wins) || (b.at - a.at));
+  const entry = {
+    id: String(Date.now()), ts: Date.now(), mode: "gauntlet", size: S.size,
+    key: sourceKey(S.src), label: sourceLabel(S.src),
+    items: ranked.map((x) => ({ name: x.t.name, artist: x.t.artist, cover: x.t.cover, wins: x.wins }))
+  };
+  S.result = entry; S.prev = null;
+  go("result");
+  await pushHistory(entry);
+}
+
+function startConsolation() {
+  const r = S.result;
+  const rounds = r.rounds;
+  const fin = rounds[rounds.length - 1][0];
+  const champ = fin.w;
+  const runner = fin.a === champ ? fin.b : fin.a;
+
+  // every eliminated song, tagged with how deep it got
+  const losers = [];
+  rounds.forEach((rd, ri) => rd.forEach((m) => {
+    const l = m.a === m.w ? m.b : m.a;
+    if (l !== champ && l !== runner) losers.push({ t: l, depth: ri, r: Math.random() });
+  }));
+  losers.sort((x, y) => (y.depth - x.depth) || (x.r - y.r));
+
+  const n = r.size / 2;
+  if (losers.length < n) { S.err = "Teselli turu için yeterli şarkı yok."; go("fail"); return; }
+  const picked = shuffle(losers.slice(0, n).map((x) => x.t));
+
+  S.consolation = true;
+  S.size = n;
+  S.tracks = picked;
+  S.rounds = [[]];
+  S.current = picked;
+  S.pair = 0;
+  S.winners = [];
+  S.showBracket = false;
+  go("tournament");
+}
+
+function placeSlot(i) {
+  if (S.slots[i]) return;
+  S.slots[i] = S.tracks[S.idx];
+  if (S.idx + 1 >= S.size) { finishBlind(); return; }
+  S.idx++; render();
+}
+
+function duelPick(which) {
+  const a = S.current[S.pair * 2], b = S.current[S.pair * 2 + 1];
+  const w = which === "a" ? a : b;
+  S.rounds[S.rounds.length - 1].push({ a: a, b: b, w: w });
+  S.winners.push(w);
+  const total = S.current.length / 2;
+  if (S.pair + 1 < total) { S.pair++; render(); return; }
+  if (S.winners.length === 1) { finishTournament(S.rounds); return; }
+  S.rounds.push([]);
+  S.current = S.winners.slice();
+  S.winners = []; S.pair = 0;
+  render();
+}
+
+async function runDiag() {
+  S.diag = []; S.diagBusy = true; render();
+  const add = (ok, name, body) => { S.diag.push({ ok: ok, name: name, body: body }); render(); };
+
+  try { const h = await appleSearch("Mabel Matiz", 3); add(h.length > 0, "Apple kataloğu", h.length ? "Çalışıyor. " + h.length + " sonuç. Örnek: " + h[0].name : "Bağlandı ama sonuç yok."); }
+  catch (e) { add(false, "Apple kataloğu", "HATA · " + e.message); }
+
+  try { const d = await deezerSearch("Mabel Matiz", 3); add(d.length > 0, "Deezer (yedek)", d.length ? "Çalışıyor. Örnek: " + d[0].name : "Bağlandı ama sonuç yok."); }
+  catch (e) { add(false, "Deezer (yedek)", "HATA · " + e.message); }
+
+  add(location.protocol !== "file:", "Sayfa kaynağı",
+    "Protokol: " + location.protocol + "\nAdres: " + location.href +
+    (location.protocol === "file:" ? "\n\nfile:// üzerinden Spotify girişi yapılamaz. Katalog ve elle liste çalışır." : "\nRedirect URI: " + SP.redirect()));
+
+  // can a text field actually take focus here?
+  const probe = document.createElement("input");
+  probe.type = "text";
+  probe.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+  document.body.appendChild(probe);
+  probe.focus();
+  const canFocus = document.activeElement === probe;
+  let typed = false;
+  try { probe.value = "x"; typed = probe.value === "x"; } catch (err) {}
+  probe.remove();
+  add(canFocus, "Yazı alanları",
+    canFocus
+      ? "Odaklanma çalışıyor. Yazabilmen gerekir."
+      : "Bu sayfa yazı alanlarına odaklanmayı engelliyor.\nSayfayı önizleme yerine indirip tarayıcıda açmayı dene." +
+        (typed ? "" : "\nDeğer yazma da engellenmiş."));
+
+  if (S.spOn) {
+    try { const me = await SP.api("/me"); add(true, "Spotify oturumu", "Bağlı. Hesap: " + (me.display_name || me.id)); }
+    catch (e) { add(false, "Spotify oturumu", "HATA · " + e.message); }
+  } else {
+    add(false, "Spotify oturumu", "Giriş yapılmamış. Ayarlar'dan bağlanabilirsin.");
+  }
+  S.diagBusy = false; render();
+}
+
+/* ───────── events ───────── */
+function forceFocus(e) {
+  const f = e.target.closest(".inp");
+  if (!f) return;
+  if (document.activeElement !== f) {
+    f.focus({ preventScroll: true });
+    try { f.setSelectionRange(f.value.length, f.value.length); } catch (err) {}
+  }
+}
+app.addEventListener("pointerdown", forceFocus, true);
+app.addEventListener("touchend", forceFocus, true);
+
+app.addEventListener("click", async (e) => {
+  if (e.target.closest(".inp")) { forceFocus(e); return; }
+  const t = e.target.closest("[data-go],[data-start],[data-content],[data-kind],[data-album],[data-gau],[data-pick],[data-range],[data-size],[data-slot],[data-duel],[data-hist],[data-theme],[data-accent],[data-act]");
+  if (!t) return;
+  const d = t.dataset;
+
+  if (d.go) { go(d.go); return; }
+  if (d.start) {
+    if (!S.spOn && kindOf(S.kind).sp) S.kind = firstKindFor(S.content);
+    S.size = SIZES[d.start][0]; S.picked = [];
+    go("setup", d.start); return;
+  }
+  if (d.content) { S.content = d.content; S.kind = firstKindFor(d.content); S.picked = []; render();
+    if (S.kind === "playlists" && !S.lists && !S.listBusy) loadLists(); return; }
+  if (d.album !== undefined) { S.albumPick = S.albums[+d.album]; render(); return; }
+  if (d.gau) { gauntletPick(d.gau); return; }
+  if (d.kind) { S.kind = d.kind; S.albums = null; S.albumPick = null; S.albumsErr = ""; render(); if (d.kind === "playlists" && !S.lists && !S.listBusy) loadLists(); return; }
+  if (d.pick) {
+    const p = S.lists.find((x) => x.id === d.pick);
+    if (S.picked.some((x) => x.id === p.id)) S.picked = S.picked.filter((x) => x.id !== p.id);
+    else if (S.picked.length < 3) S.picked.push(p);
+    render(); return;
+  }
+  if (d.range) { S.range = d.range; render(); return; }
+  if (d.size) { S.size = +d.size; render(); return; }
+  if (d.slot !== undefined) { placeSlot(+d.slot); return; }
+  if (d.duel) { duelPick(d.duel); return; }
+  if (d.hist !== undefined) { S.result = S.history[+d.hist]; S.prev = null; S.showBracket = false; go("result"); return; }
+  if (d.theme) { S.theme = d.theme; persist(); render(); return; }
+  if (d.accent) { S.accent = d.accent; persist(); render(); return; }
+
+  switch (d.act) {
+    case "grain": S.grain = !S.grain; persist(); render(); break;
+    case "begin": begin(); break;
+    case "cancel": S.runId++; go("setup"); break;
+    case "again": begin(); break;
+    case "bracket": S.showBracket = !S.showBracket; render(); break;
+    case "consol": startConsolation(); break;
+    case "reloadLists": loadLists(); break;
+    case "loadAlbums": loadAlbums(); break;
+    case "clearHist": S.history = []; await store.set("history", []); render(); break;
+    case "runDiag": runDiag(); break;
+    case "spOut": await store.set(SP.key, null); S.spOn = false; render(); break;
+    case "spIn": {
+      const cid = ($("#cid") && $("#cid").value || "").trim();
+      if (!cid) { alert("Önce Client ID gir."); break; }
+      S.clientId = cid;
+      try { await SP.login(cid); } catch (err) { alert(err.message); }
+      break;
+    }
+  }
+});
+
+app.addEventListener("input", (e) => {
+  const id = e.target.id;
+  if (id === "artist") {
+    S.artist = e.target.value;
+    if (S.albums || S.albumPick) { S.albums = null; S.albumPick = null; S.albumsErr = ""; }
+  }
+  else if (id === "album") S.album = e.target.value;
+  else if (id === "mtitle") S.manualTitle = e.target.value;
+  else if (id === "cid") S.clientId = e.target.value;
+  else if (id === "mtext") {
+    S.manualText = e.target.value;
+    const lbl = $("#mcount");
+    if (lbl) lbl.textContent = "Şarkılar · her satıra bir tane · " + parseManual(S.manualText).length + " okundu";
+    const btn = $(".go");
+    if (btn) btn.disabled = parseManual(S.manualText).length < S.size;
+  }
+});
+
+/* ───────── boot ───────── */
+(async function boot() {
+  const s = await store.get("settings");
+  if (s) { if (s.theme) S.theme = s.theme; if (s.accent) S.accent = s.accent; if (typeof s.grain === "boolean") S.grain = s.grain; }
+  const h = await store.get("history");
+  S.history = Array.isArray(h) ? h : [];
+  S.clientId = (await store.get("client_id")) || "";
+
+  const q = new URLSearchParams(location.search);
+  if (q.get("code")) {
+    try { await SP.exchange(q.get("code")); } catch (e) { S.err = "Spotify girişi tamamlanamadı: " + e.message; }
+    history.replaceState({}, "", location.pathname);
+  }
+  try { S.spOn = !!(await SP.token()); } catch (e) { S.spOn = false; }
+  if (!S.spOn && kindOf(S.kind).sp) S.kind = firstKindFor(S.content);
+
+  render();
+})();
+
+</script>
+</body>
+</html>
