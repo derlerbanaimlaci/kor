@@ -404,6 +404,9 @@ async function paintCovers(tracks, onTick) {
 }
 
 /* ───────── engine: Spotify (PKCE) ───────── */
+// Public by design: this flow (PKCE) never uses a client secret, so the ID is safe to ship.
+const DEFAULT_CLIENT_ID = "dd2b0bfa1928462aa1c715baa6480aeb";
+
 const SP = {
   key: "spotify_auth",
   redirect: () => {
@@ -424,7 +427,8 @@ const SP = {
     if (!crypto.subtle) throw new Error("Bu sayfa güvenli bağlamda değil. Spotify girişi için sayfanın https üzerinden ya da localhost'tan açılması gerekiyor.");
     const { verifier, challenge } = await SP.pkce();
     sessionStorage.setItem("ks_verifier", verifier);
-    await store.set("client_id", clientId);
+    await store.set("client_id", clientId || DEFAULT_CLIENT_ID);
+    clientId = clientId || DEFAULT_CLIENT_ID;
     const p = new URLSearchParams({
       client_id: clientId, response_type: "code", redirect_uri: SP.redirect(),
       code_challenge_method: "S256", code_challenge: challenge,
@@ -433,7 +437,7 @@ const SP = {
     location.href = "https://accounts.spotify.com/authorize?" + p.toString();
   },
   async exchange(code) {
-    const clientId = await store.get("client_id");
+    const clientId = (await store.get("client_id")) || DEFAULT_CLIENT_ID;
     const verifier = sessionStorage.getItem("ks_verifier");
     const res = await fetch("https://accounts.spotify.com/api/token", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -444,8 +448,9 @@ const SP = {
     await store.set(SP.key, { token: d.access_token, refresh: d.refresh_token, exp: Date.now() + (d.expires_in - 60) * 1000 });
   },
   async refresh() {
-    const a = await store.get(SP.key); const clientId = await store.get("client_id");
-    if (!a || !a.refresh || !clientId) throw new Error("Oturum yok.");
+    const a = await store.get(SP.key);
+    const clientId = (await store.get("client_id")) || DEFAULT_CLIENT_ID;
+    if (!a || !a.refresh) throw new Error("Oturum yok.");
     const res = await fetch("https://accounts.spotify.com/api/token", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: clientId, grant_type: "refresh_token", refresh_token: a.refresh })
@@ -665,7 +670,7 @@ const S = {
   src: null, tracks: [], slots: [], idx: 0,
   rounds: [[]], current: [], pair: 0, winners: [],
   prog: { done: 0, total: 0, stage: "" }, err: "", result: null, prev: null,
-  history: [], showBracket: false, spOn: false, clientId: "", authErr: "", diag: [], diagBusy: false,
+  history: [], showBracket: false, spOn: false, clientId: "", customCid: false, authErr: "", diag: [], diagBusy: false,
   consolation: false,
   gChamp: null, gQueue: [], gIdx: 0, gWins: {}, gOut: [],
   runId: 0
@@ -1021,12 +1026,19 @@ function vSettings() {
     h += '<div class="note">Spotify girişi <code>file://</code> üzerinden çalışmaz. Sayfayı bir sunucudan açman gerekiyor — en kolayı dosyanın olduğu klasörde <code>python -m http.server 8080</code> çalıştırıp <code>http://127.0.0.1:8080</code> adresine gitmek. Katalog ve elle liste modları burada da sorunsuz çalışır.</div>';
   } else {
     if (S.authErr) h += '<div class="note" style="margin-bottom:10px;color:var(--acc)">' + esc(S.authErr) + "</div>";
-    h += '<div class="note" style="margin-bottom:8px">1 — developer.spotify.com/dashboard &rarr; Create app.<br>2 — Redirect URI kutusuna <b>tam olarak</b> şunu yapıştır:</div>' +
-      '<div class="inp" id="ruri" style="user-select:all;-webkit-user-select:all;font-family:var(--mono);font-size:12px;word-break:break-all;min-height:0;padding:12px 14px">' + esc(SP.redirect()) + "</div>" +
-      '<button class="ghost" style="margin-top:8px" data-act="copyUri">Adresi kopyala</button>' +
-      '<div class="note" style="margin:12px 0 8px">3 — Web API\'yi işaretle, kaydet, Client ID\'yi buraya yapıştır:</div>' +
-      '<input class="inp" id="cid" type="text" autocomplete="off" spellcheck="false" placeholder="Client ID" style="margin-bottom:8px">' +
-      '<button class="go" data-act="spIn">Spotify\'a bağlan</button>';
+    if (!S.customCid) {
+      h += '<div class="note" style="margin-bottom:10px">Doğrudan bağlanabilirsin. Tek şart: Spotify hesabının bu uygulamanın izinli kullanıcı listesinde olması. Değilse Spotify seni geri çevirir.</div>' +
+        '<button class="go" data-act="spIn">Spotify\'a bağlan</button>' +
+        '<button class="ghost" data-act="ownCid">Kendi Client ID\'mi kullanacağım</button>';
+    } else {
+      h += '<div class="note" style="margin-bottom:8px">1 — developer.spotify.com/dashboard &rarr; Create app.<br>2 — Redirect URI kutusuna <b>tam olarak</b> şunu yapıştır, sonra <b>Add</b>, sonra <b>Save</b>:</div>' +
+        '<div class="inp" id="ruri" style="user-select:all;-webkit-user-select:all;font-family:var(--mono);font-size:12px;word-break:break-all;min-height:0;padding:12px 14px">' + esc(SP.redirect()) + "</div>" +
+        '<button class="ghost" style="margin-top:8px" data-act="copyUri">Adresi kopyala</button>' +
+        '<div class="note" style="margin:12px 0 8px">3 — Web API\'yi işaretle, kaydet, Client ID\'yi buraya yapıştır:</div>' +
+        '<input class="inp" id="cid" type="text" autocomplete="off" spellcheck="false" placeholder="Client ID" style="margin-bottom:8px">' +
+        '<button class="go" data-act="spIn">Spotify\'a bağlan</button>' +
+        '<button class="ghost" data-act="ownCid">Hazır olanı kullan</button>';
+    }
   }
   h += "</div>";
   h += '<button class="ghost" data-go="diag">Bağlantı testi</button>';
@@ -1351,11 +1363,14 @@ app.addEventListener("click", async (e) => {
     case "clearHist": S.history = []; await store.set("history", []); render(); break;
     case "runDiag": runDiag(); break;
     case "spOut": await store.set(SP.key, null); S.spOn = false; render(); break;
+    case "ownCid": S.customCid = !S.customCid; S.authErr = ""; render(); break;
     case "spIn": {
-      const cid = ($("#cid") && $("#cid").value || "").trim();
-      if (!cid) { alert("Önce Client ID gir."); break; }
+      const typed = ($("#cid") && $("#cid").value || "").trim();
+      const cid = S.customCid ? typed : DEFAULT_CLIENT_ID;
+      if (S.customCid && !cid) { alert("Önce Client ID gir."); break; }
       S.clientId = cid;
-      try { await SP.login(cid); } catch (err) { alert(err.message); }
+      try { await SP.login(cid); }
+      catch (err) { S.authErr = err.message; render(); }
       break;
     }
   }
@@ -1389,8 +1404,10 @@ app.addEventListener("input", (e) => {
 
   const q = new URLSearchParams(location.search);
   if (q.get("error")) {
-    S.authErr = "Spotify reddetti: " + q.get("error") +
-      (q.get("error") === "invalid_client" ? " — Redirect URI birebir aynı değil." : "");
+    const code = q.get("error");
+    S.authErr = code === "invalid_client" ? "Redirect URI birebir aynı değil."
+      : code === "access_denied" ? "Spotify hesabın bu uygulamanın izinli kullanıcı listesinde değil. Listeye eklenmen gerekiyor."
+      : "Spotify reddetti: " + code;
     S.screen = "settings";
     history.replaceState({}, "", location.pathname);
   }
